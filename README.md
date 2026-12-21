@@ -41,7 +41,7 @@ Backend API capabilities include user management, provider verification, subscri
 - Customer-facing trip history and trip confirmation/dispute workflows
 - Customer-facing reviews or ratings management
 
-Trip report, confirmation, and dispute endpoints exist in the backend, but no corresponding frontend journey was found.
+Trip report, confirmation, and dispute endpoints exist in the backend, but no corresponding frontend journey was created.
 
 ## Technology Stack
 
