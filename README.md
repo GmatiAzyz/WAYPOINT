@@ -41,7 +41,7 @@ Backend API capabilities include user management, provider verification, subscri
 - Customer-facing trip history and trip confirmation/dispute workflows
 - Customer-facing reviews or ratings management
 
-Trip report, confirmation, and dispute endpoints exist in the backend, but no corresponding frontend journey was found.
+Trip report, confirmation, and dispute endpoints exist in the backend, but no corresponding frontend journey was created.
 
 ## Technology Stack
 
@@ -107,11 +107,9 @@ WAYPOINT/
 │   ├── models/
 │   ├── routes/
 │   ├── services/
+│   ├── scripts/
 │   ├── utils/
 │   └── server.js
-├── scripts/
-│   ├── seed-demo-routes.js
-│   └── expire-trial.js
 ├── PROJECT_OVERVIEW.md
 └── README.md
 ```
