@@ -107,11 +107,9 @@ WAYPOINT/
 │   ├── models/
 │   ├── routes/
 │   ├── services/
+│   ├── scripts/
 │   ├── utils/
 │   └── server.js
-├── scripts/
-│   ├── seed-demo-routes.js
-│   └── expire-trial.js
 ├── PROJECT_OVERVIEW.md
 └── README.md
 ```
