@@ -1,0 +1,280 @@
+@import "tailwindcss";
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+/* =========================================
+   BRAND: FOREST + AMBER
+   ========================================= */
+
+:root {
+  color-scheme: light;
+
+  /* Brand */
+  --forest: #174c3c;
+  --green: #267a5b;
+  --green-hover: #1d6248;
+  --green-soft: #d9e5d5;
+
+  --amber: #e9a23b;
+  --amber-soft: #f8ebd4;
+
+  /* Primary theme tokens */
+  --primary: var(--green);
+  --primary-hover: var(--green-hover);
+  --primary-soft: var(--green-soft);
+  --accent: var(--amber);
+  --accent-soft: var(--amber-soft);
+
+  /* Customer theme */
+  --background: #f7f5eb;
+  --surface: #ffffff;
+  --surface-soft: #f0efe4;
+  --foreground: #19342c;
+  --muted: #596c61;
+  --border: #e5e2d6;
+
+  /* Semantic colors */
+  --success: #267a5b;
+  --warning: #a96313;
+  --danger: #b4483f;
+  --info: #356c83;
+
+  /* Map */
+  --map-background: #eaebdd;
+  --map-land: #d9e5d5;
+  --map-route: #267a5b;
+  --map-route-highlight: #e9a23b;
+
+  /* Geometry */
+  --radius-none: 0px;
+  --radius-control: 2px;
+
+  /* Layout */
+  --navbar-height: 62px;
+  --content-max-width: 1440px;
+  --page-padding: 6px;
+
+  --on-forest: #f7f5eb;
+  --on-forest-muted: #b4c8b8;
+  --forest-border: #345447;
+}
+
+/* =========================================
+   PROVIDER THEME
+   Apply .provider-theme to workspace root
+   ========================================= */
+
+.provider-theme {
+  color-scheme: dark;
+
+  /* Theme surfaces */
+  --background: #102c25;
+  --surface: #174236;
+  --surface-soft: #205440;
+  --foreground: #f7f5eb;
+  --muted: #b4c8b8;
+  --border: #345447;
+
+  /* Brand overrides */
+  --primary: #58a989;
+  --primary-hover: #70b99b;
+  --primary-soft: #294b3d;
+
+  --accent: #e9a23b;
+  --accent-soft: #493a25;
+
+  /* Semantic colors */
+  --success: #58a989;
+  --warning: #e9a23b;
+  --danger: #e0786d;
+  --info: #7cb6ce;
+
+  /* Map */
+  --map-background: #193b30;
+  --map-land: #294b3d;
+  --map-route: #58a989;
+  --map-route-highlight: #e9a23b;
+}
+
+/* =========================================
+   TAILWIND THEME MAPPING
+   ========================================= */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-soft: var(--surface-soft);
+
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+
+  --color-forest: var(--forest);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+
+  --color-map-background: var(--map-background);
+  --color-map-land: var(--map-land);
+  --color-map-route: var(--map-route);
+  --color-map-route-highlight: var(--map-route-highlight);
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  --color-on-forest: var(--on-forest);
+  --color-on-forest-muted: var(--on-forest-muted);
+  --color-forest-border: var(--forest-border);
+
+  --radius-none: 0px;
+  --radius-control: 2px;
+}
+
+/* =========================================
+   GLOBAL BASE STYLES
+   ========================================= */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+::selection {
+  background: var(--green-soft);
+  color: var(--forest);
+}
+
+/* =========================================
+   RESPONSIVE LAYOUT TOKENS
+   ========================================= */
+
+@media (max-width: 768px) {
+  :root {
+    --navbar-height: 60px;
+    --page-padding: 18px;
+  }
+}
+
+/* =========================================
+   GLOBAL ANIMATION
+   ========================================= */
+
+@keyframes nav-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.nav-in {
+  opacity: 0;
+  animation: nav-enter 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--delay, 0s);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-in {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* =========================================
+   SCROLL BAR
+   ========================================= */
+
+.waypoint-route-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* =========================================
+   MARKER STYLING 
+   ========================================= */
+
+
+.waypoint-service-marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 9999px;
+  background: #ffffff;
+  color: #26392e;
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.12),
+    0 4px 12px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    background 160ms ease;
+}
+
+.waypoint-service-marker-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.waypoint-service-marker:hover {
+  transform: scale(1.08);
+  box-shadow:
+    0 3px 6px rgba(0, 0, 0, 0.14),
+    0 7px 18px rgba(0, 0, 0, 0.16);
+  z-index: 5;
+}
+
+.waypoint-service-marker-selected {
+  background: #24563b;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(36, 86, 59, 0.3);
+  z-index: 10;
+}
