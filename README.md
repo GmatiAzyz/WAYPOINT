@@ -6,9 +6,7 @@ Listings support rides and deliveries, with route search and map-based discovery
 
 ## Project Preview
 
-No application screenshots are currently included in the repository. Add reviewed screenshots here when they are available.
 
-<!-- Future screenshots: add links to real application screenshots here. -->
 
 ## Core Features
 
