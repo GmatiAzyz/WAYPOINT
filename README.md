@@ -126,11 +126,10 @@ The repository does not specify a Node.js engine version. Check the installed fr
 ### 1. Clone the repository
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/GmatiAzyz/WAYPOINT.git
 cd WAYPOINT
 ```
 
-Replace `<repository-url>` with the URL of your repository.
 
 ### 2. Configure and start the backend
 
