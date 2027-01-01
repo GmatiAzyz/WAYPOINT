@@ -1,280 +1,252 @@
 # WAYPOINT
 
-WAYPOINT is a Tunisia-focused ride-sharing and delivery route marketplace. It helps customers discover scheduled routes published by transport providers and contact a provider about a ride or delivery. Providers can manage their route listings and profile through a separate dashboard.
+**A route-based rides and delivery marketplace for Tunisia.**
 
-Listings support rides and deliveries, with route search and map-based discovery. Contact is a lead handoff by phone or WhatsApp; the current application does not implement confirmed reservations, online payments, or in-app messaging.
+WAYPOINT helps customers discover scheduled routes published by independent transport providers and contact them directly about a ride or delivery. Providers manage their profiles and listings through a dedicated dashboard.
 
-## Project Preview
+> **Product scope:** WAYPOINT currently supports discovery and provider contact through phone or WhatsApp. It does not provide confirmed bookings, online payments, or in-app messaging.
 
+## Product capabilities
 
-
-## Core Features
-
-### Customers
-
+### Customer experience
 - Browse active ride and delivery listings by route, date, and service type.
-- View listings and providers in a map-based discovery experience.
-- Request provider contact details through tracked call or WhatsApp actions. Authentication is required for the contact endpoint.
-- Create an account and sign in with email or username.
+- Discover routes and providers through an interactive map.
+- View listing and provider details.
+- Contact providers through tracked phone-call or WhatsApp actions.
+- Create an account and sign in using email or username.
 
-### Providers
+### Provider experience
+- Register as a driver, courier, or company.
+- Create, edit, pause, reactivate, mark as full, and delete owned listings.
+- Configure departure details, pricing, ride seats or delivery capacity, and route coordinates.
+- Manage provider profile information and optionally upload a profile image.
+- Manage account sessions and change passwords.
 
-- Register as a driver, courier, or company provider.
-- Create, edit, pause, reactivate, mark full, and delete owned listings.
-- Configure route details including departure, price, ride seats or delivery capacity, and route coordinates.
-- Manage provider profile details and optionally upload a profile image through Cloudinary.
-- Change a password and sign out the current or all sessions.
+### Platform and administration
+- A 30-day trial starts when a provider publishes their first listing.
+- Public listings are filtered according to trial and paid-through dates.
+- Backend administrator endpoints support user management, provider verification, listing management, subscription date updates, and aggregate statistics.
+- Backend trip report, confirmation, and dispute endpoints are present, but do not currently have a corresponding customer-facing frontend journey.
 
-The backend starts a 30-day trial when a provider publishes their first listing and filters public listings by active trial or paid-through date. Admin endpoints can set paid-through dates, but checkout and payment processing are not implemented.
+## Screenshots and demo
 
-### Administrators
+The repository currently contains no committed application screenshots. The live application can be explored at:
 
-Backend API capabilities include user management, provider verification, subscription date updates, listing management, and aggregate statistics. There is no administrator interface in the current frontend.
+**[Open WAYPOINT](https://waypoint-client-eight.vercel.app/)**
 
-### Not currently available
+## Technology
 
-- Booking or reservation confirmation
-- Online payments or provider billing checkout
-- In-app chat or notifications
-- Customer-facing trip history and trip confirmation/dispute workflows
-- Customer-facing reviews or ratings management
-
-Trip report, confirmation, and dispute endpoints exist in the backend, but no corresponding frontend journey was created.
-
-## Technology Stack
-
-| Area | Technologies |
-|---|---|
+| Layer | Stack |
+| --- | --- |
 | Frontend | Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4 |
-| Frontend libraries | TanStack Query, Axios, Motion, MapLibre GL, D3 geo, TopoJSON, Lucide React |
-| Backend | Node.js, Express 5, CommonJS JavaScript |
+| Frontend libraries | TanStack Query, Axios, Motion, MapLibre GL, D3 Geo, TopoJSON, Lucide React |
+| Backend | Node.js, Express 5, JavaScript (CommonJS) |
 | Database | MongoDB with Mongoose |
-| Authentication and security | bcryptjs password hashing, JWT access tokens in HttpOnly cookies, rotating refresh tokens, MongoDB-backed sessions, signed CSRF tokens, CORS origin configuration |
-| External services | OpenRouteService/Pelias for route directions and location autocomplete; OpenFreeMap map style/tiles; Cloudinary direct image upload |
+| Authentication | bcryptjs, JWT access tokens, rotating refresh tokens, MongoDB-backed sessions |
+| Security | HttpOnly cookies, signed CSRF tokens, CORS origin validation |
+| Maps and routing | MapLibre GL, OpenFreeMap, OpenRouteService, Pelias |
+| Media | Cloudinary direct image upload |
 
 ## Architecture
 
-The Next.js frontend and Express API are separate applications. The browser uses Axios with credentials to call the Express API. Next.js route handlers proxy location autocomplete and route-direction requests to OpenRouteService so its API key is not sent to the browser. MapLibre loads the configured public map style. Profile image uploads are sent directly from the browser to Cloudinary using a configured upload preset.
+The frontend and API are separate applications. The browser communicates with the Express API using credentialed Axios requests. Next.js route handlers proxy location autocomplete and route-direction requests to OpenRouteService, keeping its API key out of browser code.
 
 ```mermaid
 flowchart LR
-  Browser[Next.js and React UI]
-  Next[Next.js route handlers]
-  API[Express API]
-  Mongo[(MongoDB)]
-  ORS[OpenRouteService and Pelias]
-  Tiles[OpenFreeMap]
-  Cloudinary[Cloudinary]
-
-  Browser -->|Axios, cookies, CSRF header| API
-  API --> Mongo
-  Browser -->|same-origin autocomplete and directions| Next
-  Next -->|server-side ORS key| ORS
-  Browser -->|MapLibre style and tiles| Tiles
-  Browser -->|preset-based image upload| Cloudinary
+  Browser[Next.js / React] -->|Axios, cookies, CSRF| API[Express API]
+  API --> DB[(MongoDB)]
+  Browser -->|Same-origin route requests| Next[Next.js route handlers]
+  Next -->|Server-side API key| ORS[OpenRouteService / Pelias]
+  Browser -->|Map style and tiles| Map[OpenFreeMap]
+  Browser -->|Preset-based image upload| Media[Cloudinary]
 ```
 
-Typical API request flow:
+### Authentication and request security
 
-1. A page or component calls a frontend service or hook.
-2. Axios sends a request to `NEXT_PUBLIC_API_URL` with credentials. Unsafe methods first obtain a CSRF token and send it in `X-CSRF-Token`.
-3. Express applies CORS and CSRF checks, then routes the request to a controller.
-4. Controllers enforce business rules and read or write Mongoose models.
-5. The API returns JSON to the frontend.
+- Passwords are hashed before storage.
+- Authentication uses a short-lived access JWT in an HttpOnly cookie and a rotating refresh token stored in MongoDB as a SHA-256 hash.
+- Refresh-token reuse detection can revoke the associated session family.
+- Protected API requests validate the access token, user status, and session state.
+- Unsafe requests require an allowed Origin and a matching signed CSRF token in the cookie and `X-CSRF-Token` header.
+- Cookies use `HttpOnly` and `SameSite=Lax`; `Secure` is enabled in production.
 
-## Authentication and Security
+These mechanisms are implemented in the application, but this repository does not claim an independent security audit. Production deployment must correctly configure frontend/API origins, credentialed CORS, cookies, and CSRF.
 
-- Registration and login create a session and set an access cookie and refresh cookie. Passwords are hashed using bcryptjs before storage.
-- The access token is a short-lived JWT (15 minutes in the current implementation). The refresh token is random, stored in an HttpOnly cookie, and persisted in MongoDB only as a SHA-256 hash.
-- Refresh rotates the refresh token while retaining a session family. Reuse detection can revoke that family. Session records also support logout and revocation checks.
-- Protected API requests read the access cookie, verify its JWT, check that the user is active, and confirm that the session family remains valid in MongoDB. Role middleware restricts provider and administrator endpoints.
-- Unsafe API requests require an exact configured Origin and a matching signed CSRF token in the CSRF cookie and `X-CSRF-Token` header.
-- Cookies are configured as `HttpOnly` and `SameSite=Lax`; `Secure` is enabled when the backend runs with `NODE_ENV=production`.
-
-These mechanisms are implemented in source but have not been independently security-tested. Cross-origin deployment needs matching frontend/API domains, CORS origin, cookie behavior, and CSRF configuration. The frontend provider guard is a navigation aid; backend middleware provides the API authorization checks.
-
-## Project Structure
+## Repository layout
 
 ```text
 WAYPOINT/
 ├── client/
+│   ├── app/
+│   ├── components/
+│   ├── contexts/
+│   ├── hooks/
+│   ├── lib/
+│   ├── services/
+│   └── types/
 ├── server/
 │   ├── config/
 │   ├── controllers/
 │   ├── middleware/
 │   ├── models/
 │   ├── routes/
-│   ├── services/
 │   ├── scripts/
+│   ├── services/
 │   ├── utils/
 │   └── server.js
 ├── PROJECT_OVERVIEW.md
 └── README.md
 ```
 
-## Getting Started
+## Run locally
 
-### Prerequisites
+### Requirements
+- Node.js and npm compatible with the installed dependencies.
+- A MongoDB database.
+- An OpenRouteService API key for autocomplete and route directions.
+- Optional Cloudinary cloud name and upload preset for provider profile images.
 
-- Node.js and npm compatible with the installed Next.js and backend dependencies.
-- A MongoDB database for the backend.
-- An OpenRouteService API key for location autocomplete and route calculation.
-- Optional Cloudinary cloud name and unsigned upload preset for provider profile images.
-
-The repository does not specify a Node.js engine version. Check the installed framework’s requirements for your local environment.
-
-### 1. Clone the repository
+### 1. Clone
 
 ```bash
 git clone https://github.com/GmatiAzyz/WAYPOINT.git
 cd WAYPOINT
 ```
 
-
-### 2. Configure and start the backend
+### 2. Configure and start the API
 
 ```bash
 cd server
 npm install
 ```
 
-Create `server/.env` using `server/.env.example` as a guide. Set the MongoDB URI, port if needed, JWT secret, and CSRF secret. The CSRF secret must be at least 64 characters. Configure `CLIENT_URL` to the frontend origin; the server currently defaults it to `http://localhost:3000` when unset.
+Create `server/.env` using `server/.env.example` as a starting point. Configure:
 
-Start the API in development mode:
+- `MONGODB_URI`
+- `PORT` (optional; defaults to `5000`)
+- `JWT_SECRET`
+- `CSRF_SECRET` (at least 64 characters)
+- `CLIENT_URL` (frontend origin; defaults to `http://localhost:3000`)
+- `NODE_ENV` (set to `production` for production cookie security)
+
+Start the backend:
 
 ```bash
 npm run dev
 ```
 
-The backend defaults to port `5000`.
-
 ### 3. Configure and start the frontend
 
-In another terminal from the repository root:
+In a second terminal:
 
 ```bash
 cd client
 npm install
 ```
 
-Create `client/.env.local` using `client/.env.example`. Set `NEXT_PUBLIC_API_URL` to the backend API base URL (locally, `http://localhost:5000/api`) and set `ORS_API_KEY`. Add the Cloudinary variables if profile image uploads are needed; these names are used in source but are not present in the current frontend example file.
+Create `client/.env.local` using `client/.env.example` and set:
 
-Start the frontend:
+```dotenv
+NEXT_PUBLIC_API_URL=http://localhost:5000/api
+ORS_API_KEY=your_openrouteservice_api_key
+```
+
+For provider profile image uploads, also configure the Cloudinary variables used by the client:
+
+```dotenv
+NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=your_cloud_name
+NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=your_upload_preset
+```
+
+Then run:
 
 ```bash
 npm run dev
 ```
 
-Open `http://localhost:3000` in a browser.
+Open [http://localhost:3000](http://localhost:3000).
 
-Alternatively, from `server/`, `npm run dev:all` starts the frontend and backend development scripts together.
+The backend also defines `npm run dev:all` to start both development servers from the `server/` directory.
 
-## Environment Variables
+## Environment variables
 
-Do not commit `.env` or `.env.local` files. The repository `.gitignore` excludes environment files while allowing `.env.example` files.
+| Application | Variable | Purpose |
+| --- | --- | --- |
+| Client | `NEXT_PUBLIC_API_URL` | Express API base URL. |
+| Client | `ORS_API_KEY` | Server-side key used by Next.js route handlers for location and routing requests. |
+| Client | `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | Cloudinary account used for profile image uploads. |
+| Client | `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` | Upload preset used for profile image uploads. |
+| Server | `MONGODB_URI` | MongoDB connection string. |
+| Server | `PORT` | API port; defaults to `5000`. |
+| Server | `JWT_SECRET` | Secret used to sign access JWTs. |
+| Server | `CSRF_SECRET` | HMAC secret used to sign CSRF tokens. |
+| Server | `CLIENT_URL` | Allowed frontend origin. |
+| Server | `NODE_ENV` | Controls production cookie security. |
 
-### Frontend (`client/.env.local`)
+Keep real secrets in local environment files. Never commit `.env` or `.env.local`.
 
-| Variable | Purpose | Example file status |
-|---|---|---|
-| `NEXT_PUBLIC_API_URL` | Base URL used by the browser Axios client to reach the Express API. | Listed in `client/.env.example`. |
-| `ORS_API_KEY` | Server-side key used by Next.js location and directions route handlers. | Listed in `client/.env.example`. |
-| `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name used by direct browser image upload. | Used in source; missing from current example. |
-| `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` | Cloudinary upload preset used for profile image upload. | Used in source; missing from current example. |
+## API surface
 
-### Backend (`server/.env`)
+Express routes are mounted under `/api`.
 
-| Variable | Purpose | Example file status |
-|---|---|---|
-| `MONGODB_URI` | Mongoose connection string. | Listed in `server/.env.example`. |
-| `PORT` | Express listening port; defaults to `5000`. | Listed in `server/.env.example`. |
-| `JWT_SECRET` | Signs and verifies access JWTs. | Listed in `server/.env.example`; provide a private strong value. |
-| `JWT_EXPIRES_IN` | Listed in the backend example, but the current token implementation uses a fixed 15-minute access-token lifetime. | Listed; not used by the inspected token code. |
-| `CSRF_SECRET` | HMAC signing key for CSRF tokens; source requires at least 64 characters. | Listed in `server/.env.example`. |
-| `CLIENT_URL` | Exact frontend origin allowed by CORS and unsafe-request Origin validation. | Used by source; missing from current example. Defaults to `http://localhost:3000`. |
-| `NODE_ENV` | Controls whether auth and CSRF cookies use the `Secure` flag. | Read by source; not listed in the example. |
-
-The demo seeder also accepts `MONGO_URI` as a fallback for `MONGODB_URI`; the application’s normal DB connection uses `MONGODB_URI`.
-
-## API Overview
-
-All Express API routes are mounted under `/api`. Unsafe methods also pass through the global CSRF middleware.
-
-| API group | Main operations |
-|---|---|
-| `/api/health` | Basic health response. |
-| `/api/auth` | CSRF token, register, login, refresh, logout, logout-all, current user, password change. |
-| `/api/users` | Administrator-only user list, detail, update, and deletion. |
-| `/api/listings` | Public search/detail; provider-owned listing CRUD; authenticated contact tracking. |
+| Route group | Responsibility |
+| --- | --- |
+| `/api/health` | Health response. |
+| `/api/auth` | CSRF token, registration, login, refresh, logout, current user, password change. |
+| `/api/users` | Administrator user management. |
+| `/api/listings` | Public listing search/details, provider listing management, contact tracking. |
 | `/api/providers` | Provider profile read and update. |
 | `/api/contact-stats` | Provider contact statistics. |
-| `/api/admin` | Administrator statistics, listing management, provider verification, and subscription date updates. |
-| `/api/trips` | Report, confirm, or dispute a trip between participants. Backend-only in the current frontend. |
+| `/api/admin` | Platform statistics, listing management, provider verification, subscription date updates. |
+| `/api/trips` | Backend trip report, confirmation, and dispute operations. |
 
-The Next.js application also exposes `GET /api/locations/autocomplete` and `POST /api/routes/directions`, which proxy location and routing requests to OpenRouteService/Pelias.
+The Next.js application also exposes `GET /api/locations/autocomplete` and `POST /api/routes/directions` as location/routing proxies.
 
-## Database Models
+## Development commands
 
-| Model | Purpose and relationships |
-|---|---|
-| `User` | Customer, provider, or admin account; provider profile, status, verification, subscription dates, and summary counters. |
-| `Listing` | Ride or delivery route published by a `User` provider. Stores schedule, pricing, capacity, coordinates, optional route geometry, notes, and status. |
-| `Session` | User session family and hashed refresh token state, including expiry and revocation information. |
-| `ContactEvent` | A customer’s call or WhatsApp contact event for a listing and its provider. |
-| `Trip` | Backend trip report linking a listing, provider, customer, and report/confirmation/dispute state. |
+Run commands from the relevant application directory.
 
-Mongoose references connect listings and sessions to users, contact events to listings and users, and trips to listings and participant users. These models do not represent a reservation/payment ledger.
+**Client**
 
-## Development Scripts
-
-### Frontend (`client/`)
-
-| Command | Purpose |
-|---|---|
+| Command | Description |
+| --- | --- |
 | `npm run dev` | Start Next.js development server. |
 | `npm run build` | Build the frontend. |
-| `npm run start` | Start the built Next.js application. |
+| `npm run start` | Serve the production build. |
 | `npm run lint` | Run ESLint. |
 
-### Backend (`server/`)
+**Server**
 
-| Command | Purpose |
-|---|---|
+| Command | Description |
+| --- | --- |
 | `npm run dev` | Start Express with nodemon. |
-| `npm start` | Start Express with Node.js. |
-| `npm run dev:all` | Start backend and frontend development scripts together. |
+| `npm start` | Start Express. |
+| `npm run dev:all` | Start client and server development processes together. |
 
-There is no automated test script declared in either package file. Existing `test-*.ps1` files are manual scripts; they use stale authentication/request assumptions and should not be treated as a currently working automated suite.
+There is no automated test command declared in the client or server package scripts. Existing PowerShell test scripts are manual utilities and should not be assumed to form a current automated test suite.
 
-Optional database utilities remain in `server/`:
+## Current scope and limitations
 
-- `seed-demo-routes.js` removes existing records with its demo username prefix, then creates demo provider users and ride listings.
-- `expire-trial.js` changes a user’s trial and paid-through dates based on a supplied email argument.
+- Discovery and provider contact are implemented; booking confirmation and capacity reservation are not.
+- There is no online payment processor or subscription checkout. Trial filtering and administrator subscription-date controls are backend capabilities.
+- There is no in-app messaging or customer-facing trip history.
+- Administrator and trip-management endpoints do not have matching frontend interfaces.
+- The landing-page search form has local input state; a complete submission flow into discovery was not found in the inspected source.
+- Review/rating counters exist in user data, but a complete review-management feature was not found.
+- Cloudinary upload configuration is used by the client but is not fully represented in the current client environment example.
+- No independent security audit or automated end-to-end test suite is included.
 
-Both modify database records. Use them only with a disposable development database after verifying the configured database target. Do not use them against production data.
+## Potential next steps
 
-## Current Limitations
-
-- The landing page search form has local input state, but source inspection did not show it submitting search parameters to `/discover`.
-- Contact is a provider lead handoff, not an in-platform booking or reservation. Ride seats and delivery capacity are listing fields; no capacity reservation flow was found.
-- No payment processor, billing checkout, or provider subscription management UI was found. Trial gating and admin date updates are implemented.
-- Admin and trip-management functionality exists in the backend but has no matching frontend interface in the inspected application.
-- Rating and review counters exist on user records, but review management endpoints or UI were not found.
-- Profile image upload depends on Cloudinary variables absent from the frontend example file.
-- Backend example configuration omits `CLIENT_URL`, which controls CORS and Origin validation. Deployment must configure the frontend origin and verify credentialed cookie and CSRF behavior across the chosen domains.
-- No automated test suite, deployment configuration, or verified production deployment is included in the inspected repository.
-
-## Roadmap
-
-These are potential improvements, not implemented features:
-
-- Add an automated backend test suite for cookie authentication, CSRF, listings, contacts, admin actions, and trial rules.
-- Connect the landing-page search flow to discovery and review end-to-end customer journeys.
-- Decide whether booking, capacity reservation, payment, and provider billing belong in the product; implement them only with defined business rules.
-- Add frontend journeys for admin operations and trip report resolution if those backend capabilities are intended for users.
-- Document and validate production deployment, cookie domains, CORS, secrets, and external service configuration.
-- Add localization and accessibility improvements based on product requirements and user testing.
+These are future possibilities, not existing features:
+- Add automated tests for authentication, CSRF, listing permissions, contact tracking, and trial rules.
+- Complete and test the landing-page search journey.
+- Decide whether booking, reservation, payment, and subscription checkout belong in the product before implementing them.
+- Add frontend administration and trip-management experiences if needed.
+- Document and test production deployment, cross-origin cookies, CORS, and CSRF settings.
+- Add real application screenshots and a short walkthrough to the repository.
 
 ## Author
 
-Mohamed Aziz Gmati 
+**Mohamed Aziz Gmati**  
+[GitHub](https://github.com/GmatiAzyz) · [Portfolio](https://github.com/GmatiAzyz/MyPortfolio)
